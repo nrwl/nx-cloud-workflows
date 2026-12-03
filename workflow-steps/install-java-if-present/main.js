@@ -10,9 +10,16 @@ const jvmMarkers = [
   'pom.xml',
 ];
 
-if (!jvmMarkers.some((f) => existsSync(f))) {
+// Tracked files only, so node_modules/build output never count.
+const hasTrackedMarker =
+  execSync(
+    `git ls-files -z -- ${jvmMarkers.map((f) => `':(glob)**/${f}'`).join(' ')}`,
+    { encoding: 'utf-8' },
+  ).length > 0;
+
+if (!jvmMarkers.some((f) => existsSync(f)) && !hasTrackedMarker) {
   console.log(
-    'No JVM project detected (no build.gradle, build.gradle.kts, settings.gradle*, or pom.xml). Skipping Java install.',
+    'No JVM project detected (no build.gradle, build.gradle.kts, settings.gradle*, or pom.xml anywhere in the repo). Skipping Java install.',
   );
   return;
 }
