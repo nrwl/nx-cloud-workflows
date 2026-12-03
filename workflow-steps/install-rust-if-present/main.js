@@ -41,7 +41,7 @@ const orderedToolchainDirs = [...toolchainDirs].sort(
 );
 for (const dir of orderedToolchainDirs) {
   console.log(`Found rust-toolchain.toml in ${dir}`);
-  steps.push(`(cd '${dir.replace(/'/g, `'\\''`)}' && rustup install)`);
+  steps.push(`(cd -- '${dir.replace(/'/g, `'\\''`)}' && rustup install)`);
 }
 
 steps.push('rustc --version');
