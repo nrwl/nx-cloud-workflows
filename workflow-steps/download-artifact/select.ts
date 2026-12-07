@@ -60,9 +60,17 @@ export function selectArtifacts<T extends ListedArtifact>(
     // defaults upstream uses: names starting with '.' match '*' and '?', and
     // braces ({a,b}), extglobs (+(a|b)) and a leading '!' or '#' are literal.
     const matcher = new Pattern(`/${pattern}`);
+    // match() alone is not enough: a trailing '/' makes it a directory-only
+    // match, and a trailing '/**' also matches the directory it is rooted at.
+    // Artifacts are files, so require a file match and drop names that are
+    // just that directory.
+    const directory = pattern.endsWith('/**')
+      ? new Pattern(`/${pattern.slice(0, -3)}`)
+      : undefined;
     return list.filter(
       (artifact) =>
-        matcher.match(`/${artifact.name}`) !== MatchKind.None,
+        (matcher.match(`/${artifact.name}`) & MatchKind.File) !== 0 &&
+        !(directory && directory.match(`/${artifact.name}`) !== MatchKind.None),
     );
   }
 

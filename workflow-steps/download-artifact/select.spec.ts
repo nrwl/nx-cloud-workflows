@@ -45,6 +45,19 @@ describe('selectArtifacts', () => {
     expect(pick('report-[c]')).toEqual([]);
   });
 
+  it('does not select an artifact through a directory-only match', () => {
+    const pick = (pattern: string) =>
+      selectArtifacts(
+        [{ id: 'x', name: 'foo' }],
+        { ...none, pattern },
+        recorder().log,
+      ).map((a) => a.name);
+    expect(pick('foo/')).toEqual([]);
+    expect(pick('foo/**')).toEqual([]);
+    expect(pick('foo')).toEqual(['foo']);
+    expect(pick('f*')).toEqual(['foo']);
+  });
+
   it('picks the artifact with the given id and warns about an unknown id', () => {
     const { log, warnings } = recorder();
     const picked = selectArtifacts(

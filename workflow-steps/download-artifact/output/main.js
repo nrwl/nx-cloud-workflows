@@ -5884,8 +5884,9 @@ function selectArtifacts(list, { pattern, artifactIds, mergeMultiple }, log) {
   if (pattern) {
     log.info(`Filtering artifacts by pattern '${pattern}'`);
     const matcher = new import_internal_pattern.Pattern(`/${pattern}`);
+    const directory = pattern.endsWith("/**") ? new import_internal_pattern.Pattern(`/${pattern.slice(0, -3)}`) : void 0;
     return list.filter(
-      (artifact) => matcher.match(`/${artifact.name}`) !== import_internal_match_kind.MatchKind.None
+      (artifact) => (matcher.match(`/${artifact.name}`) & import_internal_match_kind.MatchKind.File) !== 0 && !(directory && directory.match(`/${artifact.name}`) !== import_internal_match_kind.MatchKind.None)
     );
   }
   log.info(
