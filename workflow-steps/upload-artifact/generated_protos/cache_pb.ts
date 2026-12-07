@@ -272,9 +272,14 @@ export class UploadArtifactRequest extends Message<UploadArtifactRequest> {
   name = '';
 
   /**
-   * @generated from field: string path = 2;
+   * @generated from field: string root_directory = 3;
    */
-  path = '';
+  rootDirectory = '';
+
+  /**
+   * @generated from field: repeated string files = 4;
+   */
+  files: string[] = [];
 
   constructor(data?: PartialMessage<UploadArtifactRequest>) {
     super();
@@ -285,7 +290,19 @@ export class UploadArtifactRequest extends Message<UploadArtifactRequest> {
   static readonly typeName = 'nrwl.grpc.UploadArtifactRequest';
   static readonly fields: FieldList = proto3.util.newFieldList(() => [
     { no: 1, name: 'name', kind: 'scalar', T: 9 /* ScalarType.STRING */ },
-    { no: 2, name: 'path', kind: 'scalar', T: 9 /* ScalarType.STRING */ },
+    {
+      no: 3,
+      name: 'root_directory',
+      kind: 'scalar',
+      T: 9 /* ScalarType.STRING */,
+    },
+    {
+      no: 4,
+      name: 'files',
+      kind: 'scalar',
+      T: 9 /* ScalarType.STRING */,
+      repeated: true,
+    },
   ]);
 
   static fromBinary(
