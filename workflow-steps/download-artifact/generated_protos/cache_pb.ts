@@ -281,6 +281,18 @@ export class UploadArtifactRequest extends Message<UploadArtifactRequest> {
    */
   files: string[] = [];
 
+  /**
+   * @generated from field: bool overwrite = 5;
+   */
+  overwrite = false;
+
+  /**
+   * Unset means gzip's default level; 0 means no compression.
+   *
+   * @generated from field: optional int32 compression_level = 6;
+   */
+  compressionLevel?: number;
+
   constructor(data?: PartialMessage<UploadArtifactRequest>) {
     super();
     proto3.util.initPartial(data, this);
@@ -302,6 +314,14 @@ export class UploadArtifactRequest extends Message<UploadArtifactRequest> {
       kind: 'scalar',
       T: 9 /* ScalarType.STRING */,
       repeated: true,
+    },
+    { no: 5, name: 'overwrite', kind: 'scalar', T: 8 /* ScalarType.BOOL */ },
+    {
+      no: 6,
+      name: 'compression_level',
+      kind: 'scalar',
+      T: 5 /* ScalarType.INT32 */,
+      opt: true,
     },
   ]);
 
@@ -338,6 +358,21 @@ export class UploadArtifactRequest extends Message<UploadArtifactRequest> {
  * @generated from message nrwl.grpc.UploadArtifactResponse
  */
 export class UploadArtifactResponse extends Message<UploadArtifactResponse> {
+  /**
+   * @generated from field: string artifact_id = 1;
+   */
+  artifactId = '';
+
+  /**
+   * @generated from field: string artifact_digest = 2;
+   */
+  artifactDigest = '';
+
+  /**
+   * @generated from field: string artifact_url = 3;
+   */
+  artifactUrl = '';
+
   constructor(data?: PartialMessage<UploadArtifactResponse>) {
     super();
     proto3.util.initPartial(data, this);
@@ -345,7 +380,26 @@ export class UploadArtifactResponse extends Message<UploadArtifactResponse> {
 
   static readonly runtime: typeof proto3 = proto3;
   static readonly typeName = 'nrwl.grpc.UploadArtifactResponse';
-  static readonly fields: FieldList = proto3.util.newFieldList(() => []);
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    {
+      no: 1,
+      name: 'artifact_id',
+      kind: 'scalar',
+      T: 9 /* ScalarType.STRING */,
+    },
+    {
+      no: 2,
+      name: 'artifact_digest',
+      kind: 'scalar',
+      T: 9 /* ScalarType.STRING */,
+    },
+    {
+      no: 3,
+      name: 'artifact_url',
+      kind: 'scalar',
+      T: 9 /* ScalarType.STRING */,
+    },
+  ]);
 
   static fromBinary(
     bytes: Uint8Array,
