@@ -1,13 +1,29 @@
 # Usage and Inputs
 
 ```yaml
-- name: Git Cache Step
-  uses: 'nrwl/nx-cloud-workflows/v4/workflow-steps/cache/main.yaml'
+- name: Restore Node Modules Cache
+  uses: 'nrwl/nx-cloud-workflows/v6/workflow-steps/cache/main.yaml'
   inputs:
     key: 'package-lock.json|yarn.lock|pnpm-lock.yaml'
-    paths: 'node_modules'
+    paths: '~/.npm'
     base-branch: 'main'
 ```
+
+## Caching dependencies
+
+Cache your package manager's download cache, not `node_modules`. The
+[`install-node-modules`](../install-node-modules) step runs `npm ci`, which deletes `node_modules` before installing,
+so a restored `node_modules` folder is thrown away.
+
+| Package manager  | `paths`                                             |
+| ---------------- | --------------------------------------------------- |
+| npm              | `~/.npm`                                            |
+| Yarn 1 (classic) | `~/.cache/yarn`                                     |
+| Yarn 2+          | the folder printed by `yarn config get cacheFolder` |
+| pnpm             | `~/.local/share/pnpm/store`                         |
+
+Add the step before `install-node-modules`, so the install reuses the restored packages instead of downloading them
+again.
 
 ## `key` ![default](https://img.shields.io/badge/default_value-%27package--lock%2Ejson%7Cyarn%2Elock%7Cpnpm--lock%2Eyaml%27-D3D3D3)
 
@@ -34,7 +50,7 @@ key: '"some-string" | yarn.lock'
 You will normally upload a single folder under a key:
 
 ```yaml
-paths: 'node_modules'
+paths: '~/.npm'
 ```
 
 But you can optionally upload multiple folders, and they will all be restored in the same location if there is a cache
@@ -49,11 +65,11 @@ paths: |
 
 All above locations will be cached and subsequently restored.
 
-If you have multiple `node_modules` folder you can also pass in a glob path:
+You can also pass in a glob path:
 
 ```yaml
 paths: |
-  packages/*/node_modules
+  packages/*/.cache
 ```
 
 ## `base-branch`
