@@ -7,6 +7,8 @@ import { MethodKind } from '@bufbuild/protobuf';
 import {
   DownloadArtifactRequest,
   DownloadArtifactResponse,
+  ListArtifactsRequest,
+  ListArtifactsResponse,
   RestoreRequest,
   RestoreResponse,
   StoreRequest,
@@ -64,6 +66,15 @@ export const CacheService = {
       name: 'DownloadArtifact',
       I: DownloadArtifactRequest,
       O: DownloadArtifactResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc nrwl.grpc.CacheService.ListArtifacts
+     */
+    listArtifacts: {
+      name: 'ListArtifacts',
+      I: ListArtifactsRequest,
+      O: ListArtifactsResponse,
       kind: MethodKind.Unary,
     },
   },
