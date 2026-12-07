@@ -34,6 +34,17 @@ describe('selectArtifacts', () => {
     expect(names).toEqual(['report-a', 'report-b']);
   });
 
+  it('matches ? and [ab] pattern characters against single characters', () => {
+    const pick = (pattern: string) =>
+      selectArtifacts(list, { ...none, pattern }, recorder().log).map(
+        (a) => a.name,
+      );
+    expect(pick('report-?')).toEqual(['report-a', 'report-b']);
+    expect(pick('report-[b]')).toEqual(['report-b']);
+    expect(pick('report-[ab]')).toEqual(['report-a', 'report-b']);
+    expect(pick('report-[c]')).toEqual([]);
+  });
+
   it('picks the artifact with the given id and warns about an unknown id', () => {
     const { log, warnings } = recorder();
     const picked = selectArtifacts(

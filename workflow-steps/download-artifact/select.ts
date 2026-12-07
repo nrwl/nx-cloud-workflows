@@ -4,7 +4,8 @@
 // previous chunk has settled.
 // MIT License, Copyright (c) 2018 GitHub, Inc. and contributors
 import * as path from 'path';
-import { Minimatch } from 'minimatch';
+import { Pattern } from '@actions/glob/lib/internal-pattern';
+import { MatchKind } from '@actions/glob/lib/internal-match-kind';
 
 export const PARALLEL_DOWNLOADS = 5;
 
@@ -54,8 +55,15 @@ export function selectArtifacts<T extends ListedArtifact>(
 
   if (pattern) {
     log.info(`Filtering artifacts by pattern '${pattern}'`);
-    const matcher = new Minimatch(pattern);
-    return list.filter((artifact) => matcher.match(artifact.name));
+    // Uses @actions/glob's own matcher, which needs absolute paths, so both
+    // the pattern and each name are rooted at '/'. Differs from the minimatch
+    // defaults upstream uses: names starting with '.' match '*' and '?', and
+    // braces ({a,b}), extglobs (+(a|b)) and a leading '!' or '#' are literal.
+    const matcher = new Pattern(`/${pattern}`);
+    return list.filter(
+      (artifact) =>
+        matcher.match(`/${artifact.name}`) !== MatchKind.None,
+    );
   }
 
   log.info(
