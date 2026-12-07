@@ -97,4 +97,35 @@ describe('downloadInChunks', () => {
     expect(done).toBe(12);
     expect(max).toBe(5);
   });
+
+  async function startsBeforeAnyFinishes(count: number) {
+    const started: number[] = [];
+    const releases: Array<() => void> = [];
+    const run = downloadInChunks(
+      Array.from({ length: count }, (_, i) => i),
+      (i) => {
+        started.push(i);
+        return new Promise<void>((resolve) => releases.push(resolve));
+      },
+    );
+    await new Promise((resolve) => setImmediate(resolve));
+    return { started, releases, run };
+  }
+
+  it('starts 5 items together', async () => {
+    const { started, releases, run } = await startsBeforeAnyFinishes(5);
+    expect(started).toEqual([0, 1, 2, 3, 4]);
+    releases.forEach((release) => release());
+    await run;
+  });
+
+  it('starts the 6th item only after the first 5 settle', async () => {
+    const { started, releases, run } = await startsBeforeAnyFinishes(6);
+    expect(started).toEqual([0, 1, 2, 3, 4]);
+    releases.forEach((release) => release());
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(started).toEqual([0, 1, 2, 3, 4, 5]);
+    releases[5]();
+    await run;
+  });
 });
