@@ -30,6 +30,9 @@ importers:
       '@types/node':
         specifier: ^22.19.17
         version: 22.19.17
+      minimatch:
+        specifier: ^9.0.7
+        version: 9.0.9
     devDependencies:
       '@nx/conformance':
         specifier: ^5.0.2
