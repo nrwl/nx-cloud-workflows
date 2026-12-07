@@ -72,7 +72,11 @@ importers:
 
   workflow-steps/checkout: {}
 
+  workflow-steps/download-artifact: {}
+
   workflow-steps/install-node: {}
+
+  workflow-steps/upload-artifact: {}
 
 packages:
 
