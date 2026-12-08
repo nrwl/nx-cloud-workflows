@@ -5,7 +5,7 @@
   "devDependencies": {},
   "scripts": {
     "//": "purpusefully don't provide a tsconfig to prevent resolution to root tsconfig causing a breaking build",
-    "build": "pnpm exec esbuild main.ts --tsconfig=  --bundle --platform=node --format=cjs --target=node20 --outfile=output/main.js",
+    "build": "pnpm exec esbuild main.ts --tsconfig=  --bundle --platform=node --format=cjs --target=node20 --alias:@actions/core=./core-shim.ts --minify --outfile=output/main.js",
     "test": "pnpm exec jest --cwd=workflow-steps/upload-artifact"
   }
 }
