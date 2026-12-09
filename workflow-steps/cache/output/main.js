@@ -6941,6 +6941,10 @@ ${invalidDirectories.join(
   }
   return directories;
 }
+function cachePathsEnvValue(paths2) {
+  const value = JSON.stringify(paths2);
+  return value.length <= 8 * 1024 ? value : null;
+}
 function expandPath(pattern) {
   const globExpandedPaths = Ze.sync(pattern);
   if (globExpandedPaths.length == 0) {
@@ -6973,6 +6977,10 @@ var baseBranchKeys = baseBranch ? [hashedKey].map((k2) => `${baseBranch}-${k2}`)
 console.log(`Expanded unhashed key is: ${key}
 `);
 storeHashedKeyInEnv(hashedKey);
+var pathsEnvValue = cachePathsEnvValue(paths);
+if (pathsEnvValue) {
+  storeEnvVar("NX_CACHE_STEP_PATHS", pathsEnvValue);
+}
 cacheClient.restore(
   new RestoreRequest({
     keys: [...currentBranchKeys, ...baseBranchKeys]

@@ -366,6 +366,86 @@ describe('restoreNodeCache', () => {
     );
   });
 
+  it.each([
+    [
+      'a parent of',
+      'NX_CACHE_STEP_PATHS_cache_npm',
+      ['node_modules', '../.npm'],
+    ],
+    ['exactly', 'NX_CACHE_STEP_PATHS', ['../.npm/_cacache']],
+  ])(
+    'leaves a store to an earlier cache step that caches %s it',
+    async (_, name, paths) => {
+      process.env.NX_CLOUD_NODE_CACHE = 'npm';
+      process.env[name] = JSON.stringify(paths);
+      const store = path.join(home, '.npm', '_cacache');
+      fs.mkdirSync(store, { recursive: true });
+      fs.writeFileSync(path.join(store, 'partial'), '');
+      const server = await startServer(() => [
+        500,
+        { code: 'unknown', message: 'boom' },
+      ]);
+      try {
+        await restoreNodeCache(false, server.url);
+      } finally {
+        await server.close();
+      }
+      expect(server.requests).toEqual([]);
+      expect(fs.existsSync(path.join(store, 'partial'))).toBe(true);
+      expect(fs.readFileSync(envFile, 'utf8')).toBe('');
+      expect(logs).toContain(
+        `Node cache: ${path.resolve(workspace, paths[paths.length - 1])} is already cached by an earlier cache step (${name}), leaving it to that step.`,
+      );
+    },
+  );
+
+  it('leaves the pnpm store to an earlier cache step that caches its parent', async () => {
+    process.env.NX_CLOUD_NODE_CACHE = 'pnpm';
+    process.env.NX_CACHE_STEP_PATHS_cache = JSON.stringify([
+      '../.local/share/pnpm/store',
+    ]);
+    fs.rmSync(path.join(workspace, 'package-lock.json'));
+    fs.writeFileSync(path.join(workspace, 'pnpm-lock.yaml'), '');
+    stubOnNvmPath(
+      'pnpm',
+      `echo "${path.join(home, '.local/share/pnpm/store/v10')}"`,
+    );
+    const server = await startServer(() => [200, {}]);
+    try {
+      await restoreNodeCache(true, server.url);
+    } finally {
+      await server.close();
+    }
+    expect(server.requests).toEqual([]);
+    expect(fs.readFileSync(envFile, 'utf8')).not.toContain('NX_NODE_CACHE_');
+  });
+
+  it.each([
+    ['caches a sibling of the store', JSON.stringify(['../.npm/_npx'])],
+    [
+      'caches a folder inside the store',
+      JSON.stringify(['../.npm/_cacache/tmp']),
+    ],
+    ['caches an unrelated folder', JSON.stringify(['node_modules'])],
+    ['wrote malformed paths', 'not json'],
+  ])(
+    'still caches the store when an earlier cache step %s',
+    async (_, value) => {
+      process.env.NX_CLOUD_NODE_CACHE = 'npm';
+      process.env.NX_CACHE_STEP_PATHS_cache = value;
+      const server = await startServer(() => [200, {}]);
+      try {
+        await restoreNodeCache(false, server.url);
+      } finally {
+        await server.close();
+      }
+      expect(server.requests).toHaveLength(1);
+      expect(fs.readFileSync(envFile, 'utf8')).toContain(
+        'NX_NODE_CACHE_HIT_install_node=false\n',
+      );
+    },
+  );
+
   function stubOnNvmPath(name, script) {
     const bin = path.join(home, 'nvm-bin');
     fs.mkdirSync(bin, { recursive: true });

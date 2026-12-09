@@ -55,6 +55,9 @@ On a cache miss, a post step uploads the store once all other steps have succeed
 
 Uploads need a read-write access token: with a read-only token the restore still works and the upload is skipped with a message.
 
+Use `cache` instead of a [cache step](../cache/README.md) for `~/.npm`, the pnpm store or the yarn cache.
+If an earlier cache step already caches the store or a folder above it, this step leaves caching to that step and neither restores nor uploads the store.
+
 If you do not already have a [custom launch template](https://nx.dev/ci/reference/launch-templates), you can also set the `NX_CLOUD_NODE_CACHE` environment variable in your main agent and [pass it via `--with-env-vars="NX_CLOUD_NODE_CACHE"`](https://nx.dev/ci/reference/launch-templates#pass-environment-variables-to-agents).
 `NX_CLOUD_NODE_CACHE` takes precedence over the `cache` input. Use `NX_CLOUD_NODE_CACHE=false` to turn caching off; an empty value is ignored.
 

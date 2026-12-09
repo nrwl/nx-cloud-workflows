@@ -186,6 +186,25 @@ async function restoreNodeCache(nvmRan, baseUrl = CACHE_BASE_URL) {
       );
       return;
     }
+    for (const [name, value] of Object.entries(process.env)) {
+      if (!/^NX_CACHE_STEP_PATHS(_.+)?$/.test(name)) continue;
+      let paths;
+      try {
+        paths = JSON.parse(value);
+      } catch (e) {
+        continue;
+      }
+      const cached = (Array.isArray(paths) ? paths : [])
+        .filter((p) => typeof p === 'string')
+        .map((p) => path.resolve(workspace, p))
+        .find((p) => p === storeDir || isInside(p, storeDir));
+      if (cached) {
+        console.log(
+          `Node cache: ${cached} is already cached by an earlier cache step (${name}), leaving it to that step.`,
+        );
+        return;
+      }
+    }
 
     const relPath = path.relative(workspace, storeDir);
     const key = cacheKey(

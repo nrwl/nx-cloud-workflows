@@ -7,7 +7,7 @@ import {
   jest,
 } from '@jest/globals';
 import * as path from 'node:path';
-import { buildCachePaths, hashKey } from './hashing-utils';
+import { buildCachePaths, cachePathsEnvValue, hashKey } from './hashing-utils';
 
 describe('hashing-utils', () => {
   const testDir = path.join(__dirname, 'test-files');
@@ -112,5 +112,17 @@ describe('hashing-utils', () => {
       `test-files/packages`,
     ];
     expect(buildCachePaths(input)).toEqual(expected);
+  });
+
+  it('records the expanded paths as one JSON line', () => {
+    expect(
+      cachePathsEnvValue(
+        buildCachePaths(`test-files/packages/app1/mock_node_modules\n../.npm`),
+      ),
+    ).toBe('["test-files/packages/app1/mock_node_modules","../.npm"]');
+  });
+
+  it('does not record paths that would make a long env line', () => {
+    expect(cachePathsEnvValue(['a'.repeat(9000)])).toBeNull();
   });
 });
