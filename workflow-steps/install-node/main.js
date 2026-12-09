@@ -291,7 +291,10 @@ function resolveStoreDir(pm, cwd, env) {
     );
   }
   const cacheFolder = runDir('yarn', ['config', 'get', 'cacheFolder']);
-  if (isGitTracked(cacheFolder, cwd)) {
+  if (
+    isInside(path.join(homedir(), 'workspace'), cacheFolder) &&
+    isGitTracked(cacheFolder, cwd)
+  ) {
     console.log(`Node cache: skipped, ${cacheFolder} may be committed to git.`);
     return null;
   }
@@ -391,6 +394,12 @@ function callCacheService(baseUrl, method, body) {
         res.setEncoding('utf8');
         res.on('data', (chunk) => (text += chunk));
         res.on('error', (e) => done(reject, e));
+        res.on('close', () =>
+          done(
+            reject,
+            new Error('connection closed before the response finished'),
+          ),
+        );
         res.on('end', () => {
           if (res.statusCode !== 200) {
             return done(reject, new Error(`HTTP ${res.statusCode} ${text}`));

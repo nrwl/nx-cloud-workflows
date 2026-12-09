@@ -4,6 +4,8 @@ jest.mock('os', () => ({
   homedir: () => process.env.HOME,
 }));
 
+const { execFileSync } = require('child_process');
+const { EventEmitter } = require('events');
 const fs = require('fs');
 const http = require('http');
 const os = require('os');
@@ -149,6 +151,30 @@ describe('callCacheService', () => {
       ).rejects.toThrow('HTTP 500 {"code":"unknown"');
     } finally {
       await server.close();
+    }
+  });
+
+  it('rejects when the connection drops mid-response like on Node 14', async () => {
+    jest.spyOn(http, 'request').mockImplementation((url, options, onRes) => {
+      const req = new EventEmitter();
+      req.end = () => {
+        const res = Object.assign(new EventEmitter(), {
+          statusCode: 200,
+          setEncoding: () => {},
+        });
+        onRes(res);
+        res.emit('data', '{"succ');
+        res.emit('aborted');
+        res.emit('close');
+      };
+      return req;
+    });
+    try {
+      await expect(
+        callCacheService('http://127.0.0.1:1', 'Restore', { keys: ['a'] }),
+      ).rejects.toThrow('connection closed before the response finished');
+    } finally {
+      jest.restoreAllMocks();
     }
   });
 });
@@ -349,12 +375,10 @@ describe('restoreNodeCache', () => {
     fs.writeFileSync(envFile, `PATH=${bin}:${process.env.PATH}\n`);
   }
 
-  it('skips a yarn cacheFolder it cannot check with git', async () => {
+  function setUpYarnCacheFolder(cacheFolder) {
     process.env.NX_CLOUD_NODE_CACHE = 'yarn';
-    process.env.GIT_CEILING_DIRECTORIES = home;
     fs.rmSync(path.join(workspace, 'package-lock.json'));
     fs.writeFileSync(path.join(workspace, 'yarn.lock'), '');
-    const cacheFolder = path.join(workspace, '.yarn', 'cache');
     fs.mkdirSync(cacheFolder, { recursive: true });
     fs.writeFileSync(path.join(cacheFolder, 'pkg.zip'), '');
     stubOnNvmPath(
@@ -365,6 +389,29 @@ describe('restoreNodeCache', () => {
   "config get cacheFolder") echo "${cacheFolder}" ;;
 esac`,
     );
+  }
+
+  it.each([
+    ['caches a yarn cacheFolder outside the repo', '.yarn-cache', false, 1],
+    ['caches an untracked yarn cacheFolder', 'workspace/.yarn/cache', false, 1],
+    ['skips a tracked yarn cacheFolder', 'workspace/.yarn/cache', true, 0],
+  ])('%s', async (_, folder, tracked, restores) => {
+    execFileSync('git', ['init', '-q'], { cwd: workspace, stdio: 'ignore' });
+    setUpYarnCacheFolder(path.join(home, folder));
+    if (tracked) execFileSync('git', ['add', '.'], { cwd: workspace });
+    const server = await startServer(() => [200, {}]);
+    try {
+      await restoreNodeCache(true, server.url);
+    } finally {
+      await server.close();
+    }
+    expect(server.requests).toHaveLength(restores);
+  });
+
+  it('skips a yarn cacheFolder it cannot check with git', async () => {
+    process.env.GIT_CEILING_DIRECTORIES = home;
+    const cacheFolder = path.join(workspace, '.yarn', 'cache');
+    setUpYarnCacheFolder(cacheFolder);
     const server = await startServer(() => [
       500,
       { code: 'unknown', message: 'boom' },

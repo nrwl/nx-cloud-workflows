@@ -9,6 +9,7 @@ jest.mock('child_process', () => {
 });
 
 const childProcess = require('child_process');
+const { EventEmitter } = require('events');
 const fs = require('fs');
 const http = require('http');
 const os = require('os');
@@ -118,6 +119,26 @@ describe('post', () => {
       },
     ]);
     expect(logs).toContain('Successfully uploaded marked directories.');
+  });
+
+  it('fails instead of hanging when the connection drops like on Node 14', async () => {
+    childProcess.execFileSync.mockReturnValueOnce('2048\t/x\n');
+    jest.spyOn(http, 'request').mockImplementation((url, options, onRes) => {
+      const req = new EventEmitter();
+      req.end = () => {
+        const res = Object.assign(new EventEmitter(), {
+          statusCode: 200,
+          setEncoding: () => {},
+        });
+        onRes(res);
+        res.emit('aborted');
+        res.emit('close');
+      };
+      return req;
+    });
+    await expect(main('http://127.0.0.1:1')).rejects.toThrow(
+      'connection closed before the response finished',
+    );
   });
 
   it("prints the server's skipped reason", async () => {
