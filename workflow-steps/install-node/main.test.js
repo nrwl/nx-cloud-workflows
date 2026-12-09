@@ -404,4 +404,27 @@ esac`,
     expect(fs.existsSync(lockfile)).toBe(true);
     expect(logs.some((l) => l.includes('contains the workspace'))).toBe(true);
   });
+
+  it('does not remove a store that resolves to the workspace through a symlink', async () => {
+    process.env.NX_CLOUD_NODE_CACHE = 'pnpm';
+    const lockfile = path.join(workspace, 'pnpm-lock.yaml');
+    fs.rmSync(path.join(workspace, 'package-lock.json'));
+    fs.writeFileSync(lockfile, '');
+    fs.symlinkSync('..', path.join(workspace, 'up'));
+    stubOnNvmPath('pnpm', `echo "${path.join(workspace, 'up', 'workspace')}"`);
+    const server = await startServer(() => [
+      500,
+      { code: 'unknown', message: 'boom' },
+    ]);
+    try {
+      await restoreNodeCache(true, server.url);
+    } finally {
+      await server.close();
+    }
+    expect(server.requests).toHaveLength(1);
+    expect(fs.existsSync(lockfile)).toBe(true);
+    expect(logs).toContain(
+      `Node cache: not removing ${path.join(workspace, 'up', 'workspace')}, it resolves to ${workspace}.`,
+    );
+  });
 });

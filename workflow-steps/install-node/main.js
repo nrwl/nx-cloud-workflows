@@ -1,6 +1,12 @@
 const { platform, homedir } = require('os');
 const { execSync, execFileSync } = require('child_process');
-const { existsSync, readFileSync, appendFileSync, rmSync } = require('fs');
+const {
+  existsSync,
+  readFileSync,
+  appendFileSync,
+  rmSync,
+  realpathSync,
+} = require('fs');
 const path = require('path');
 const http = require('http');
 const crypto = require('crypto');
@@ -205,7 +211,22 @@ async function restoreNodeCache(nvmRan, baseUrl = CACHE_BASE_URL) {
       }
     } catch (e) {
       console.warn(`Node cache: restore failed: ${e.message}`);
-      rmSync(storeDir, { recursive: true, force: true });
+      if (existsSync(storeDir)) {
+        const real = realpathSync(storeDir);
+        const protectedDirs = [workspace, projectDir]
+          .filter(existsSync)
+          .map((p) => realpathSync(p));
+        if (
+          isInside(realpathSync(home), real) &&
+          !protectedDirs.some((p) => p === real || isInside(real, p))
+        ) {
+          rmSync(real, { recursive: true, force: true });
+        } else {
+          console.warn(
+            `Node cache: not removing ${storeDir}, it resolves to ${real}.`,
+          );
+        }
+      }
     }
 
     storeEnvVar('NX_NODE_CACHE_KEY', key);
