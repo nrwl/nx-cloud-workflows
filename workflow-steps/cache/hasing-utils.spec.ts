@@ -119,7 +119,12 @@ describe('hashing-utils', () => {
       cachePathsEnvValue(
         buildCachePaths(`test-files/packages/app1/mock_node_modules\n../.npm`),
       ),
-    ).toBe('["test-files/packages/app1/mock_node_modules","../.npm"]');
+    ).toBe(
+      JSON.stringify([
+        path.resolve('test-files/packages/app1/mock_node_modules'),
+        path.resolve('../.npm'),
+      ]),
+    );
   });
 
   it('does not record paths that would make a long env line', () => {

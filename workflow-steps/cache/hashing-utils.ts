@@ -87,7 +87,7 @@ export function buildCachePaths(
 }
 
 export function cachePathsEnvValue(paths: string[]): string | null {
-  const value = JSON.stringify(paths);
+  const value = JSON.stringify(paths.map((p) => path.resolve(p)));
   // The executor reads $NX_CLOUD_ENV with a 64 KiB line limit
   return value.length <= 8 * 1024 ? value : null;
 }
