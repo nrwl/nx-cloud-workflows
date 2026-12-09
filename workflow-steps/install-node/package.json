@@ -1,0 +1,7 @@
+{
+  "name": "install-node-step",
+  "private": true,
+  "scripts": {
+    "test": "jest"
+  }
+}

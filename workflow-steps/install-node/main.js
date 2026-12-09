@@ -1,6 +1,17 @@
-const { platform } = require('os');
-const { execSync } = require('child_process');
-const { existsSync, readFileSync } = require('fs');
+const { platform, homedir } = require('os');
+const { execSync, execFileSync } = require('child_process');
+const { existsSync, readFileSync, appendFileSync, rmSync } = require('fs');
+const path = require('path');
+const http = require('http');
+const crypto = require('crypto');
+
+const CACHE_BASE_URL = 'http://127.0.0.1:9000';
+const LOCKFILES = [
+  ['package-lock.json', 'npm'],
+  ['yarn.lock', 'yarn'],
+  ['pnpm-lock.yaml', 'pnpm'],
+  ['pnpm-lock.yml', 'pnpm'],
+];
 
 async function main() {
   if (platform === 'win32') {
@@ -16,6 +27,7 @@ async function main() {
     process.env.COREPACK_ENABLE_AUTO_PIN ??= 0;
 
     const maybeVoltaNodeVersion = getVoltaNodeVersion();
+    let nvmRan = true;
 
     if (nodeVersionInput) {
       await runNvmInstall(nodeVersionInput, maxRetries);
@@ -25,6 +37,7 @@ async function main() {
     } else if (maybeVoltaNodeVersion) {
       await runNvmInstall(maybeVoltaNodeVersion, maxRetries);
     } else {
+      nvmRan = false;
       console.warn(
         `No node version specified. You can use the step inputs to define a node version.`,
       );
@@ -34,6 +47,8 @@ async function main() {
         )}`,
       );
     }
+
+    await restoreNodeCache(nvmRan);
   }
   function getVoltaNodeVersion() {
     try {
@@ -120,4 +135,277 @@ async function main() {
   }
 }
 
-main();
+async function restoreNodeCache(nvmRan, baseUrl = CACHE_BASE_URL) {
+  const mode = resolveCacheMode(
+    process.env.NX_CLOUD_NODE_CACHE,
+    process.env.NX_CLOUD_INPUT_cache,
+  );
+  if (!mode) return;
+
+  try {
+    const home = homedir();
+    const workspace = path.join(home, 'workspace');
+    const cwd = process.cwd();
+    if (cwd !== workspace && !isInside(workspace, cwd)) {
+      console.warn(`Node cache: skipped, ${cwd} is not inside ${workspace}.`);
+      return;
+    }
+    const workingDirectory = process.env.NX_WORKING_DIRECTORY
+      ? path.resolve(cwd, process.env.NX_WORKING_DIRECTORY)
+      : cwd;
+    const projectDir = existsSync(workingDirectory) ? workingDirectory : cwd;
+
+    const detected = detectPackageManager(projectDir);
+    if (!detected) {
+      console.log(`Node cache: skipped, no lockfile found in ${projectDir}.`);
+      return;
+    }
+    if (mode !== 'auto' && mode !== detected.pm) {
+      console.log(
+        `Node cache: skipped, cache is set to ${mode} but ${projectDir} has ${detected.lockfile}.`,
+      );
+      return;
+    }
+
+    const env = {
+      ...process.env,
+      PATH: (nvmRan && lastEnvFileValue('PATH')) || process.env.PATH,
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: '0',
+    };
+    const storeDir = resolveStoreDir(detected.pm, projectDir, env);
+    if (!storeDir) return;
+    if (!isInside(home, storeDir)) {
+      console.warn(`Node cache: skipped, ${storeDir} is outside ${home}.`);
+      return;
+    }
+
+    const relPath = path.relative(workspace, storeDir);
+    const key = cacheKey(
+      detected.pm,
+      relPath,
+      readFileSync(path.join(projectDir, detected.lockfile)),
+    );
+    const keys = restoreKeys(
+      key,
+      process.env.NX_BRANCH,
+      process.env.NX_CLOUD_INPUT_cache_base_branch || 'main',
+    );
+
+    console.log(`Node cache: restoring ${detected.pm} store ${storeDir}`);
+    let hit = false;
+    try {
+      const response = await callCacheService(baseUrl, 'Restore', { keys });
+      hit = response.success === true;
+      if (hit) {
+        console.log('Found cache entry on: ' + response.key);
+      } else {
+        console.log(`Cache miss on:\n${keys.map((k) => `- ${k}`).join('\n')}`);
+      }
+    } catch (e) {
+      console.warn(`Node cache: restore failed: ${e.message}`);
+      if (canRemove(storeDir, home, [workspace, projectDir])) {
+        rmSync(storeDir, { recursive: true, force: true });
+      }
+    }
+
+    storeEnvVar('NX_NODE_CACHE_KEY', key);
+    storeEnvVar('NX_NODE_CACHE_PATH', relPath);
+    storeEnvVar('NX_NODE_CACHE_HIT', String(hit));
+  } catch (e) {
+    console.warn(`Node cache: skipped, ${e.message}`);
+  }
+}
+
+function resolveCacheMode(envValue, inputValue) {
+  const mode = (envValue || inputValue || '').trim().toLowerCase();
+  if (mode === '' || mode === 'false') return null;
+  if (['npm', 'pnpm', 'yarn', 'auto'].includes(mode)) return mode;
+  console.warn(
+    `Node cache: unknown cache value '${mode}', expected npm, pnpm, yarn, auto or false. Caching is off.`,
+  );
+  return null;
+}
+
+function detectPackageManager(dir) {
+  for (const [lockfile, pm] of LOCKFILES) {
+    if (existsSync(path.join(dir, lockfile))) return { pm, lockfile };
+  }
+  return null;
+}
+
+function resolveStoreDir(pm, cwd, env) {
+  const run = (cmd, args) => {
+    const lines = execFileSync(cmd, args, {
+      cwd,
+      env,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      timeout: 60_000,
+    })
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
+    if (!lines.length) {
+      throw new Error(`\`${cmd} ${args.join(' ')}\` printed nothing`);
+    }
+    return lines[lines.length - 1];
+  };
+  const runDir = (cmd, args) => path.resolve(cwd, run(cmd, args));
+
+  if (pm === 'npm') {
+    return path.join(runDir('npm', ['config', 'get', 'cache']), '_cacache');
+  }
+  if (pm === 'pnpm') {
+    return runDir('pnpm', ['store', 'path']);
+  }
+  const major = Number(run('yarn', ['--version']).split('.')[0]);
+  if (major < 2) {
+    return runDir('yarn', ['cache', 'dir']);
+  }
+  // Yarn 4 defaults to a global cache but still reports the local cacheFolder
+  if (run('yarn', ['config', 'get', 'enableGlobalCache']) === 'true') {
+    return path.join(
+      runDir('yarn', ['config', 'get', 'globalFolder']),
+      'cache',
+    );
+  }
+  const cacheFolder = runDir('yarn', ['config', 'get', 'cacheFolder']);
+  if (isGitTracked(cacheFolder, cwd)) {
+    console.log(`Node cache: skipped, ${cacheFolder} is committed to git.`);
+    return null;
+  }
+  return cacheFolder;
+}
+
+function isGitTracked(dir, cwd) {
+  try {
+    return (
+      execFileSync('git', ['ls-files', '--', dir], {
+        cwd,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+        timeout: 60_000,
+      }).trim() !== ''
+    );
+  } catch (e) {
+    return false;
+  }
+}
+
+function isInside(parent, child) {
+  const rel = path.relative(parent, child);
+  return (
+    rel !== '' &&
+    rel !== '..' &&
+    !rel.startsWith('..' + path.sep) &&
+    !path.isAbsolute(rel)
+  );
+}
+
+function canRemove(dir, home, protectedDirs) {
+  return (
+    isInside(home, dir) &&
+    protectedDirs.every((p) => dir !== p && !isInside(dir, p))
+  );
+}
+
+function sha256(value) {
+  return crypto.createHash('sha256').update(value).digest('hex');
+}
+
+function cacheKey(pm, relPath, lockfileContents) {
+  return sha256(
+    [
+      'pm-store-v1',
+      pm,
+      `${process.platform}-${process.arch}`,
+      relPath,
+      sha256(lockfileContents),
+    ].join('|'),
+  );
+}
+
+function restoreKeys(key, branch, baseBranch) {
+  return [...new Set([`${branch || ''}-${key}`, `${baseBranch}-${key}`])];
+}
+
+function lastEnvFileValue(name) {
+  try {
+    const line = readFileSync(process.env.NX_CLOUD_ENV, 'utf8')
+      .split('\n')
+      .filter((l) => l.startsWith(`${name}=`))
+      .pop();
+    return line && line.slice(name.length + 1);
+  } catch (e) {
+    return undefined;
+  }
+}
+
+function storeEnvVar(name, value) {
+  try {
+    const stepGroupId = (process.env.NX_STEP_GROUP_ID || '').replace(/-/g, '_');
+    const envVarName = stepGroupId ? `${name}_${stepGroupId}` : name;
+    appendFileSync(process.env.NX_CLOUD_ENV, `${envVarName}=${value}\n`);
+  } catch (e) {
+    console.log(e);
+  }
+}
+
+function callCacheService(baseUrl, method, body) {
+  return new Promise((resolve, reject) => {
+    const heartbeat = setInterval(
+      () => console.log(`Node cache: still waiting for ${method}...`),
+      30_000,
+    );
+    const done = (fn, value) => {
+      clearInterval(heartbeat);
+      fn(value);
+    };
+    const data = JSON.stringify(body);
+    const req = http.request(
+      `${baseUrl}/nrwl.grpc.CacheService/${method}`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Connect-Protocol-Version': '1',
+          'Content-Length': Buffer.byteLength(data),
+        },
+      },
+      (res) => {
+        let text = '';
+        res.setEncoding('utf8');
+        res.on('data', (chunk) => (text += chunk));
+        res.on('error', (e) => done(reject, e));
+        res.on('end', () => {
+          if (res.statusCode !== 200) {
+            return done(reject, new Error(`HTTP ${res.statusCode} ${text}`));
+          }
+          try {
+            done(resolve, JSON.parse(text || '{}'));
+          } catch (e) {
+            done(reject, e);
+          }
+        });
+      },
+    );
+    req.on('error', (e) => done(reject, e));
+    req.end(data);
+  });
+}
+
+if (require.main === module) {
+  main();
+}
+
+module.exports = {
+  restoreNodeCache,
+  resolveCacheMode,
+  detectPackageManager,
+  isInside,
+  canRemove,
+  cacheKey,
+  restoreKeys,
+  lastEnvFileValue,
+  callCacheService,
+};

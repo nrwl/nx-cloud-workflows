@@ -72,6 +72,8 @@ importers:
 
   workflow-steps/checkout: {}
 
+  workflow-steps/install-node: {}
+
 packages:
 
   '@babel/code-frame@7.29.0':
