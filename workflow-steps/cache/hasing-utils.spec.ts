@@ -6,6 +6,7 @@ import {
   it,
   jest,
 } from '@jest/globals';
+import * as crypto from 'node:crypto';
 import * as path from 'node:path';
 import { buildCachePaths, hashKey } from './hashing-utils';
 
@@ -43,6 +44,38 @@ describe('hashing-utils', () => {
       hashKey(`${testDir}/yarn.lock | ${testDir}/main.js | "test2"`),
     ).toEqual(
       '226f813c92638665c8daa0920cfb83e5f33732f8843042deee348032a1abee40',
+    );
+  });
+
+  it('should keep a quoted literal containing | as one literal', () => {
+    const v1 = hashKey(`"deps|v1" | "dist"`);
+    expect(v1).toEqual(
+      crypto.createHash('sha256').update('deps|v1 | dist').digest('hex'),
+    );
+    expect(v1).not.toEqual(hashKey(`"deps|v2" | "dist"`));
+  });
+
+  it('should hash keys without | inside quotes as before', () => {
+    expect(hashKey(`"deps" | ${testDir}/yarn.lock | "dist,tmp"`)).toEqual(
+      '8205cf50ae256c186e127c2f471b551c3e9316b3304f9c18ee363be16e6f09fa',
+    );
+    expect(
+      hashKey(`${testDir}/yarn.lock | "v1" | ${testDir}/main.js | "dist"`),
+    ).toEqual(
+      '22a95210cd51a289aa1b67b2f439b049f3cd4c149b9e3eb99d12ef6e04f055bf',
+    );
+    expect(hashKey(`"a"b | "c"`)).toEqual(
+      '74e3cb4a06f207a70d86ce7e60d27968d890b82bed127b8664d91d0f5bcc1b83',
+    );
+    expect(hashKey(`" | "x"`)).toEqual(
+      '7b8cecf2d3bd0a4fc5098b91e8cd276b290d60a5f51eec205258deb9c5bbfc3e',
+    );
+    expect(hashKey(`""`)).toEqual('');
+  });
+
+  it('should treat an unterminated quote as before', () => {
+    expect(hashKey(`"unterminated | ${testDir}/yarn.lock`)).toEqual(
+      'c329c406dc0fd36d30362f417139693f46bce0f4c86ae3f992003f5a1b1f37ef',
     );
   });
 
