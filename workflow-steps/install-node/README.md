@@ -51,7 +51,7 @@ The step asks the package manager where its store is, so `.npmrc`, `.yarnrc.yml`
 | yarn 2+         | the global cache when `enableGlobalCache` is on, otherwise `cacheFolder` (skipped if committed to git) |
 
 The cache key is the lockfile, the package manager, the store path and the agent's platform. The store is restored at the end of this step, before dependencies are installed.
-On a cache miss, a post step uploads the store once all other steps have succeeded. Stores over 2 GiB are not uploaded. Cache errors are logged and never fail the step.
+On a cache miss, a post step uploads the store once all other steps have succeeded. Stores over 2 GiB or under 1 MiB are not uploaded. Cache errors are logged and never fail the step.
 
 Uploads need a read-write access token: with a read-only token the restore still works and the upload is skipped with a message.
 

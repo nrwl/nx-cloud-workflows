@@ -7,6 +7,7 @@ const http = require('http');
 
 const CACHE_BASE_URL = 'http://127.0.0.1:9000';
 const MAX_STORE_KB = 2 * 1024 * 1024;
+const MIN_STORE_KB = 1024;
 
 async function main(baseUrl) {
   const key = readEnvVar('NX_NODE_CACHE_KEY');
@@ -39,6 +40,10 @@ async function main(baseUrl) {
     );
     return;
   }
+  if (sizeKb < MIN_STORE_KB) {
+    console.log(`Node cache: ${storeDir} is under 1 MiB, skipped upload.`);
+    return;
+  }
 
   console.log(`Node cache: uploading ${storeDir}`);
   const response = await callCacheService(baseUrl, 'StoreV2', {
@@ -51,7 +56,6 @@ async function main(baseUrl) {
   if (response.skipped) {
     console.log(
       response.skippedReason ||
-        response.skipped_reason ||
         'Skipped storing to cache, another instance has already started the upload.',
     );
   }

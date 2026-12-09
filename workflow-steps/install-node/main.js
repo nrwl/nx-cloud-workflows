@@ -145,15 +145,10 @@ async function restoreNodeCache(nvmRan, baseUrl = CACHE_BASE_URL) {
   try {
     const home = homedir();
     const workspace = path.join(home, 'workspace');
-    const cwd = process.cwd();
-    if (cwd !== workspace && !isInside(workspace, cwd)) {
-      console.warn(`Node cache: skipped, ${cwd} is not inside ${workspace}.`);
-      return;
-    }
-    const workingDirectory = process.env.NX_WORKING_DIRECTORY
-      ? path.resolve(cwd, process.env.NX_WORKING_DIRECTORY)
-      : cwd;
-    const projectDir = existsSync(workingDirectory) ? workingDirectory : cwd;
+    const projectDir = path.resolve(
+      process.cwd(),
+      process.env.NX_WORKING_DIRECTORY || '.',
+    );
 
     const detected = detectPackageManager(projectDir);
     if (!detected) {
@@ -174,8 +169,15 @@ async function restoreNodeCache(nvmRan, baseUrl = CACHE_BASE_URL) {
     };
     const storeDir = resolveStoreDir(detected.pm, projectDir, env);
     if (!storeDir) return;
-    if (!isInside(home, storeDir)) {
-      console.warn(`Node cache: skipped, ${storeDir} is outside ${home}.`);
+    if (
+      !isInside(home, storeDir) ||
+      [workspace, projectDir].some(
+        (p) => p === storeDir || isInside(storeDir, p),
+      )
+    ) {
+      console.warn(
+        `Node cache: skipped, ${storeDir} is outside ${home} or contains the workspace.`,
+      );
       return;
     }
 
@@ -203,9 +205,7 @@ async function restoreNodeCache(nvmRan, baseUrl = CACHE_BASE_URL) {
       }
     } catch (e) {
       console.warn(`Node cache: restore failed: ${e.message}`);
-      if (canRemove(storeDir, home, [workspace, projectDir])) {
-        rmSync(storeDir, { recursive: true, force: true });
-      }
+      rmSync(storeDir, { recursive: true, force: true });
     }
 
     storeEnvVar('NX_NODE_CACHE_KEY', key);
@@ -271,7 +271,7 @@ function resolveStoreDir(pm, cwd, env) {
   }
   const cacheFolder = runDir('yarn', ['config', 'get', 'cacheFolder']);
   if (isGitTracked(cacheFolder, cwd)) {
-    console.log(`Node cache: skipped, ${cacheFolder} is committed to git.`);
+    console.log(`Node cache: skipped, ${cacheFolder} may be committed to git.`);
     return null;
   }
   return cacheFolder;
@@ -288,7 +288,7 @@ function isGitTracked(dir, cwd) {
       }).trim() !== ''
     );
   } catch (e) {
-    return false;
+    return true;
   }
 }
 
@@ -299,13 +299,6 @@ function isInside(parent, child) {
     rel !== '..' &&
     !rel.startsWith('..' + path.sep) &&
     !path.isAbsolute(rel)
-  );
-}
-
-function canRemove(dir, home, protectedDirs) {
-  return (
-    isInside(home, dir) &&
-    protectedDirs.every((p) => dir !== p && !isInside(dir, p))
   );
 }
 
@@ -403,7 +396,6 @@ module.exports = {
   resolveCacheMode,
   detectPackageManager,
   isInside,
-  canRemove,
   cacheKey,
   restoreKeys,
   lastEnvFileValue,

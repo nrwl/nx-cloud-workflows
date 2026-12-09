@@ -13,7 +13,6 @@ const {
   resolveCacheMode,
   detectPackageManager,
   isInside,
-  canRemove,
   cacheKey,
   restoreKeys,
   lastEnvFileValue,
@@ -82,28 +81,12 @@ describe('detectPackageManager', () => {
 
 describe('path guards', () => {
   const home = '/home/workflows';
-  const workspace = '/home/workflows/workspace';
 
   it('isInside only accepts strict descendants', () => {
     expect(isInside(home, '/home/workflows/.npm/_cacache')).toBe(true);
     expect(isInside(home, home)).toBe(false);
     expect(isInside(home, '/home/other/.npm')).toBe(false);
     expect(isInside(home, '/home/workflows/..foo')).toBe(true);
-  });
-
-  it('canRemove never removes home, the workspace or their ancestors', () => {
-    const protectedDirs = [workspace, `${workspace}/apps/web`];
-    expect(
-      canRemove('/home/workflows/.npm/_cacache', home, protectedDirs),
-    ).toBe(true);
-    expect(canRemove(`${workspace}/.yarn/cache`, home, protectedDirs)).toBe(
-      true,
-    );
-    expect(canRemove(home, home, protectedDirs)).toBe(false);
-    expect(canRemove(workspace, home, protectedDirs)).toBe(false);
-    expect(canRemove(`${workspace}/apps`, home, protectedDirs)).toBe(false);
-    expect(canRemove('/home', home, protectedDirs)).toBe(false);
-    expect(canRemove('/tmp/store', home, protectedDirs)).toBe(false);
   });
 });
 
@@ -337,5 +320,88 @@ describe('restoreNodeCache', () => {
     }
     expect(server.requests).toEqual([]);
     expect(fs.readFileSync(envFile, 'utf8')).toBe('');
+  });
+
+  it('skips when the working directory does not exist', async () => {
+    process.env.NX_CLOUD_INPUT_cache = 'auto';
+    process.env.NX_WORKING_DIRECTORY = 'apps/web';
+    const server = await startServer(() => [200, {}]);
+    try {
+      await restoreNodeCache(false, server.url);
+    } finally {
+      await server.close();
+    }
+    expect(server.requests).toEqual([]);
+    expect(fs.readFileSync(envFile, 'utf8')).toBe('');
+    expect(logs).toContain(
+      'Node cache: skipped, no lockfile found in ' +
+        path.join(workspace, 'apps/web') +
+        '.',
+    );
+  });
+
+  function stubOnNvmPath(name, script) {
+    const bin = path.join(home, 'nvm-bin');
+    fs.mkdirSync(bin, { recursive: true });
+    fs.writeFileSync(path.join(bin, name), `#!/bin/sh\n${script}\n`, {
+      mode: 0o755,
+    });
+    fs.writeFileSync(envFile, `PATH=${bin}:${process.env.PATH}\n`);
+  }
+
+  it('skips a yarn cacheFolder it cannot check with git', async () => {
+    process.env.NX_CLOUD_NODE_CACHE = 'yarn';
+    process.env.GIT_CEILING_DIRECTORIES = home;
+    fs.rmSync(path.join(workspace, 'package-lock.json'));
+    fs.writeFileSync(path.join(workspace, 'yarn.lock'), '');
+    const cacheFolder = path.join(workspace, '.yarn', 'cache');
+    fs.mkdirSync(cacheFolder, { recursive: true });
+    fs.writeFileSync(path.join(cacheFolder, 'pkg.zip'), '');
+    stubOnNvmPath(
+      'yarn',
+      `case "$*" in
+  --version) echo 4.1.0 ;;
+  "config get enableGlobalCache") echo false ;;
+  "config get cacheFolder") echo "${cacheFolder}" ;;
+esac`,
+    );
+    const server = await startServer(() => [
+      500,
+      { code: 'unknown', message: 'boom' },
+    ]);
+    try {
+      await restoreNodeCache(true, server.url);
+    } finally {
+      await server.close();
+    }
+    expect(server.requests).toEqual([]);
+    expect(fs.existsSync(path.join(cacheFolder, 'pkg.zip'))).toBe(true);
+    expect(fs.readFileSync(envFile, 'utf8')).not.toContain('NX_NODE_CACHE_');
+  });
+
+  it.each([
+    ['is the workspace', '.', '.'],
+    ['contains the working directory', 'apps/web', 'apps'],
+  ])('skips a store that %s', async (_, workingDirectory, store) => {
+    process.env.NX_CLOUD_NODE_CACHE = 'pnpm';
+    process.env.NX_WORKING_DIRECTORY = workingDirectory;
+    const projectDir = path.join(workspace, workingDirectory);
+    const lockfile = path.join(projectDir, 'pnpm-lock.yaml');
+    fs.rmSync(path.join(workspace, 'package-lock.json'));
+    fs.mkdirSync(projectDir, { recursive: true });
+    fs.writeFileSync(lockfile, '');
+    stubOnNvmPath('pnpm', `echo "${path.join(workspace, store)}"`);
+    const server = await startServer(() => [
+      500,
+      { code: 'unknown', message: 'boom' },
+    ]);
+    try {
+      await restoreNodeCache(true, server.url);
+    } finally {
+      await server.close();
+    }
+    expect(server.requests).toEqual([]);
+    expect(fs.existsSync(lockfile)).toBe(true);
+    expect(logs.some((l) => l.includes('contains the workspace'))).toBe(true);
   });
 });

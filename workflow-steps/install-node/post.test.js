@@ -103,7 +103,13 @@ describe('post', () => {
     expect(logs.some((l) => l.includes('over the 2 GiB limit'))).toBe(true);
   });
 
+  it('skips a store under 1 MiB', async () => {
+    expect(await runPost()).toEqual([]);
+    expect(logs.some((l) => l.includes('under 1 MiB'))).toBe(true);
+  });
+
   it('uploads the store on a miss', async () => {
+    childProcess.execFileSync.mockReturnValueOnce('2048\t/x\n');
     const requests = await runPost({ success: true });
     expect(requests).toEqual([
       {
@@ -115,6 +121,7 @@ describe('post', () => {
   });
 
   it("prints the server's skipped reason", async () => {
+    childProcess.execFileSync.mockReturnValueOnce('2048\t/x\n');
     await runPost({ skipped: true, skippedReason: 'read-only token' });
     expect(logs).toContain('read-only token');
   });
