@@ -86,6 +86,12 @@ export function buildCachePaths(
   return directories;
 }
 
+export function cachePathsEnvValue(paths: string[]): string | null {
+  const value = JSON.stringify(paths.map((p) => path.resolve(p)));
+  // The executor reads $NX_CLOUD_ENV with a 64 KiB line limit
+  return value.length <= 8 * 1024 ? value : null;
+}
+
 function expandPath(pattern: string): string[] {
   const globExpandedPaths = glob.sync(pattern);
   if (globExpandedPaths.length == 0) {

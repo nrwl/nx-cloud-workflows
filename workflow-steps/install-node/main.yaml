@@ -3,7 +3,13 @@ description: Install a specific version of Node.js via nvm
 inputs:
   - name: node_version
     description: 'The node version to be installed'
+  - name: cache
+    description: 'Cache the package manager store: npm, pnpm, yarn, auto or false'
+  - name: cache_base_branch
+    description: 'Branch to restore the package manager store from when the current branch has no cache entry'
+    default: 'main'
 
 definition:
   using: 'node'
   main: workflow-steps/install-node/main.js
+  post: workflow-steps/install-node/post.js

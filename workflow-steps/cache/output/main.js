@@ -2858,14 +2858,14 @@ var __asyncValues = function(o) {
   }, i);
   function verb(n7) {
     i[n7] = o[n7] && function(v2) {
-      return new Promise(function(resolve, reject) {
-        v2 = o[n7](v2), settle(resolve, reject, v2.done, v2.value);
+      return new Promise(function(resolve2, reject) {
+        v2 = o[n7](v2), settle(resolve2, reject, v2.done, v2.value);
       });
     };
   }
-  function settle(resolve, reject, d, v2) {
+  function settle(resolve2, reject, d, v2) {
     Promise.resolve(v2).then(function(v3) {
-      resolve({ value: v3, done: d });
+      resolve2({ value: v3, done: d });
     }, reject);
   }
 };
@@ -2933,14 +2933,14 @@ var __asyncValues2 = function(o) {
   }, i);
   function verb(n7) {
     i[n7] = o[n7] && function(v2) {
-      return new Promise(function(resolve, reject) {
-        v2 = o[n7](v2), settle(resolve, reject, v2.done, v2.value);
+      return new Promise(function(resolve2, reject) {
+        v2 = o[n7](v2), settle(resolve2, reject, v2.done, v2.value);
       });
     };
   }
-  function settle(resolve, reject, d, v2) {
+  function settle(resolve2, reject, d, v2) {
     Promise.resolve(v2).then(function(v3) {
-      resolve({ value: v3, done: d });
+      resolve2({ value: v3, done: d });
     }, reject);
   }
 };
@@ -6941,6 +6941,10 @@ ${invalidDirectories.join(
   }
   return directories;
 }
+function cachePathsEnvValue(paths2) {
+  const value = JSON.stringify(paths2.map((p) => path.resolve(p)));
+  return value.length <= 8 * 1024 ? value : null;
+}
 function expandPath(pattern) {
   const globExpandedPaths = Ze.sync(pattern);
   if (globExpandedPaths.length == 0) {
@@ -6973,6 +6977,10 @@ var baseBranchKeys = baseBranch ? [hashedKey].map((k2) => `${baseBranch}-${k2}`)
 console.log(`Expanded unhashed key is: ${key}
 `);
 storeHashedKeyInEnv(hashedKey);
+var pathsEnvValue = cachePathsEnvValue(paths);
+if (pathsEnvValue) {
+  storeEnvVar("NX_CACHE_STEP_PATHS", pathsEnvValue);
+}
 cacheClient.restore(
   new RestoreRequest({
     keys: [...currentBranchKeys, ...baseBranchKeys]
