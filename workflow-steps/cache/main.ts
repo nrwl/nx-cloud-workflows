@@ -2,7 +2,7 @@ import { createPromiseClient } from '@bufbuild/connect';
 import { createConnectTransport } from '@bufbuild/connect-web';
 import { CacheService } from './generated_protos/cache_connect';
 import { RestoreRequest, RestoreResponse } from './generated_protos/cache_pb';
-import { buildCachePaths, hashKey } from './hashing-utils';
+import { buildCachePaths, cachePathsEnvValue, hashKey } from './hashing-utils';
 import { appendFileSync, writeFileSync, existsSync } from 'fs';
 
 const inputKey = process.env.NX_CLOUD_INPUT_key;
@@ -36,6 +36,10 @@ const baseBranchKeys = baseBranch
 console.log(`Expanded unhashed key is: ${key}\n`);
 
 storeHashedKeyInEnv(hashedKey);
+const pathsEnvValue = cachePathsEnvValue(paths);
+if (pathsEnvValue) {
+  storeEnvVar('NX_CACHE_STEP_PATHS', pathsEnvValue);
+}
 
 cacheClient
   .restore(

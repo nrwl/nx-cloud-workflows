@@ -56,6 +56,9 @@ paths: |
   packages/*/node_modules
 ```
 
+To cache a package manager's store (`~/.npm`, the pnpm store or the yarn cache), use the
+[install-node step's `cache` input](../install-node/README.md#cache) instead.
+
 ## `base-branch`
 
 By default, the cache step will only attempt to restore caches written **by the current branch**. This means each
