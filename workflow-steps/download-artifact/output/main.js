@@ -3826,9 +3826,13 @@ var UploadArtifactRequest = class _UploadArtifactRequest extends Message {
    */
   name = "";
   /**
-   * @generated from field: string path = 2;
+   * @generated from field: string root_directory = 3;
    */
-  path = "";
+  rootDirectory = "";
+  /**
+   * @generated from field: repeated string files = 4;
+   */
+  files = [];
   constructor(data) {
     super();
     proto3.util.initPartial(data, this);
@@ -3844,11 +3848,17 @@ var UploadArtifactRequest = class _UploadArtifactRequest extends Message {
       /* ScalarType.STRING */
     },
     {
-      no: 2,
-      name: "path",
+      no: 3,
+      name: "root_directory",
       kind: "scalar",
       T: 9
-      /* ScalarType.STRING */
+    },
+    {
+      no: 4,
+      name: "files",
+      kind: "scalar",
+      T: 9,
+      repeated: true
     }
   ]);
   static fromBinary(bytes, options) {
