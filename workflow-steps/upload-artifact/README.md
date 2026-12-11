@@ -14,7 +14,7 @@ A job in the same run can fetch the artifact with the
 ## `name` ![default](https://img.shields.io/badge/default_value-%27artifact%27-D3D3D3)
 
 The artifact name. It must not be blank and must not contain any of these characters: `"` `:` `<` `>` `|` `*` `?`
-`\r` `\n` `\` `/`. Artifact names are unique within a run, across re-run attempts: uploading a name that an earlier upload already completed fails unless `overwrite` is `true`.
+`\r` `\n` `\` `/`. Artifact names are unique within a run: uploading a name that an earlier upload in the run already completed fails unless `overwrite` is `true`. A re-run starts with no artifacts and uploads its own.
 
 ## `path` ![required](https://img.shields.io/badge/required-E53935)
 
