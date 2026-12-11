@@ -14,7 +14,7 @@ A job in the same run can fetch the artifact with the
 ## `name` ![default](https://img.shields.io/badge/default_value-%27artifact%27-D3D3D3)
 
 The artifact name. It must not be blank and must not contain any of these characters: `"` `:` `<` `>` `|` `*` `?`
-`\r` `\n` `\` `/`. Uploading the same name twice in a run replaces the earlier artifact.
+`\r` `\n` `\` `/`. Artifact names are unique within a run: uploading a name that an earlier upload in the run already completed fails unless `overwrite` is `true`. A re-run starts with no artifacts and uploads its own.
 
 ## `path` ![required](https://img.shields.io/badge/required-E53935)
 
@@ -44,3 +44,34 @@ What happens when `path` matches no files. Nothing is uploaded in any case.
 ## `include-hidden-files` ![default](https://img.shields.io/badge/default_value-%27false%27-D3D3D3)
 
 When `true`, files and directories whose names start with `.` are included. By default they are excluded.
+
+## `overwrite` ![default](https://img.shields.io/badge/default_value-%27false%27-D3D3D3)
+
+When `true`, an artifact with the same name is replaced by the new upload and gets a new id. When `false`, the step fails
+if an artifact with that name already exists in the run. It does not fail if the artifact does not exist.
+
+## `compression-level` ![default](https://img.shields.io/badge/default_value-%276%27-D3D3D3)
+
+The gzip level of the artifact archive, from `0` (no compression) to `9` (best compression). Use `0` for large files that
+do not compress well.
+
+## `retention-days`
+
+Accepted for compatibility with actions/upload-artifact: empty or `0` means the default, otherwise the value must be a
+number of at least 1. It is not enforced yet: every artifact is kept for 30 days.
+
+# Outputs
+
+The step sets these outputs, which later steps read as `${{ steps.<id>.outputs.<output> }}`:
+
+```yaml
+- id: upload
+  uses: 'nrwl/nx-cloud-workflows/<ref>/workflow-steps/upload-artifact/main.yaml'
+  inputs:
+    path: 'dist'
+- run: echo "${{ steps.upload.outputs.artifact-id }}"
+```
+
+- `artifact-id`: the id of the artifact that was just uploaded.
+- `artifact-digest`: the SHA-256 digest of the stored archive.
+- `artifact-url`: the Nx Cloud page of the run that holds the artifact.
