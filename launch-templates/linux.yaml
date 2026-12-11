@@ -20,12 +20,6 @@ common-dotnet-init-steps: &common-dotnet-init-steps
 common-js-init-steps: &common-js-init-steps
   - name: Checkout
     uses: 'nrwl/nx-cloud-workflows/v6/workflow-steps/checkout/main.yaml'
-  - name: Restore Node Modules Cache
-    uses: 'nrwl/nx-cloud-workflows/v6/workflow-steps/cache/main.yaml'
-    inputs:
-      key: 'package-lock.json|yarn.lock|pnpm-lock.yaml|patches/**|.yarn/patches/**'
-      paths: 'node_modules'
-      base-branch: 'main'
   - name: Restore Browser Binary Cache
     uses: 'nrwl/nx-cloud-workflows/v6/workflow-steps/cache/main.yaml'
     inputs:
@@ -35,6 +29,8 @@ common-js-init-steps: &common-js-init-steps
       base-branch: 'main'
   - name: Install Node
     uses: 'nrwl/nx-cloud-workflows/v6/workflow-steps/install-node/main.yaml'
+    inputs:
+      cache: 'auto'
   - name: Install Node Modules
     uses: 'nrwl/nx-cloud-workflows/v6/workflow-steps/install-node-modules/main.yaml'
   - name: Install Browsers (if needed)
