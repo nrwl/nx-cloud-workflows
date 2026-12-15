@@ -1,0 +1,13 @@
+name: 'Upload Artifact'
+description: 'Upload a file or directory so a later job in the same run can download it'
+inputs:
+  - name: name
+    description: 'The artifact name'
+    default: 'artifact'
+  - name: path
+    description: 'The file or directory to upload'
+    required: true
+
+definition:
+  using: 'node'
+  main: workflow-steps/upload-artifact/output/main.js

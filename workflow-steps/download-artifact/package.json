@@ -1,0 +1,10 @@
+{
+  "name": "download-artifact-step",
+  "version": "0.0.0",
+  "main": "output/main.js",
+  "devDependencies": {},
+  "scripts": {
+    "//": "purpusefully don't provide a tsconfig to prevent resolution to root tsconfig causing a breaking build",
+    "build": "pnpm exec esbuild main.ts --tsconfig=  --bundle --platform=node --format=cjs --target=node20 --outfile=output/main.js"
+  }
+}
