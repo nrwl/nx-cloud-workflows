@@ -11,7 +11,7 @@ import type {
   PartialMessage,
   PlainMessage,
 } from '@bufbuild/protobuf';
-import { Message, proto3 } from '@bufbuild/protobuf';
+import { Message, proto3, protoInt64 } from '@bufbuild/protobuf';
 
 /**
  * @generated from message nrwl.grpc.RestoreRequest
@@ -542,5 +542,169 @@ export class DownloadArtifactResponse extends Message<DownloadArtifactResponse> 
       | undefined,
   ): boolean {
     return proto3.util.equals(DownloadArtifactResponse, a, b);
+  }
+}
+
+/**
+ * @generated from message nrwl.grpc.ListArtifactsRequest
+ */
+export class ListArtifactsRequest extends Message<ListArtifactsRequest> {
+  constructor(data?: PartialMessage<ListArtifactsRequest>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = 'nrwl.grpc.ListArtifactsRequest';
+  static readonly fields: FieldList = proto3.util.newFieldList(() => []);
+
+  static fromBinary(
+    bytes: Uint8Array,
+    options?: Partial<BinaryReadOptions>,
+  ): ListArtifactsRequest {
+    return new ListArtifactsRequest().fromBinary(bytes, options);
+  }
+
+  static fromJson(
+    jsonValue: JsonValue,
+    options?: Partial<JsonReadOptions>,
+  ): ListArtifactsRequest {
+    return new ListArtifactsRequest().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(
+    jsonString: string,
+    options?: Partial<JsonReadOptions>,
+  ): ListArtifactsRequest {
+    return new ListArtifactsRequest().fromJsonString(jsonString, options);
+  }
+
+  static equals(
+    a: ListArtifactsRequest | PlainMessage<ListArtifactsRequest> | undefined,
+    b: ListArtifactsRequest | PlainMessage<ListArtifactsRequest> | undefined,
+  ): boolean {
+    return proto3.util.equals(ListArtifactsRequest, a, b);
+  }
+}
+
+/**
+ * @generated from message nrwl.grpc.ListedArtifact
+ */
+export class ListedArtifact extends Message<ListedArtifact> {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id = '';
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name = '';
+
+  /**
+   * @generated from field: int64 size_bytes = 3;
+   */
+  sizeBytes = protoInt64.zero;
+
+  /**
+   * @generated from field: string digest = 4;
+   */
+  digest = '';
+
+  constructor(data?: PartialMessage<ListedArtifact>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = 'nrwl.grpc.ListedArtifact';
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    { no: 1, name: 'id', kind: 'scalar', T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: 'name', kind: 'scalar', T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: 'size_bytes', kind: 'scalar', T: 3 /* ScalarType.INT64 */ },
+    { no: 4, name: 'digest', kind: 'scalar', T: 9 /* ScalarType.STRING */ },
+  ]);
+
+  static fromBinary(
+    bytes: Uint8Array,
+    options?: Partial<BinaryReadOptions>,
+  ): ListedArtifact {
+    return new ListedArtifact().fromBinary(bytes, options);
+  }
+
+  static fromJson(
+    jsonValue: JsonValue,
+    options?: Partial<JsonReadOptions>,
+  ): ListedArtifact {
+    return new ListedArtifact().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(
+    jsonString: string,
+    options?: Partial<JsonReadOptions>,
+  ): ListedArtifact {
+    return new ListedArtifact().fromJsonString(jsonString, options);
+  }
+
+  static equals(
+    a: ListedArtifact | PlainMessage<ListedArtifact> | undefined,
+    b: ListedArtifact | PlainMessage<ListedArtifact> | undefined,
+  ): boolean {
+    return proto3.util.equals(ListedArtifact, a, b);
+  }
+}
+
+/**
+ * @generated from message nrwl.grpc.ListArtifactsResponse
+ */
+export class ListArtifactsResponse extends Message<ListArtifactsResponse> {
+  /**
+   * @generated from field: repeated nrwl.grpc.ListedArtifact artifacts = 1;
+   */
+  artifacts: ListedArtifact[] = [];
+
+  constructor(data?: PartialMessage<ListArtifactsResponse>) {
+    super();
+    proto3.util.initPartial(data, this);
+  }
+
+  static readonly runtime: typeof proto3 = proto3;
+  static readonly typeName = 'nrwl.grpc.ListArtifactsResponse';
+  static readonly fields: FieldList = proto3.util.newFieldList(() => [
+    {
+      no: 1,
+      name: 'artifacts',
+      kind: 'message',
+      T: ListedArtifact,
+      repeated: true,
+    },
+  ]);
+
+  static fromBinary(
+    bytes: Uint8Array,
+    options?: Partial<BinaryReadOptions>,
+  ): ListArtifactsResponse {
+    return new ListArtifactsResponse().fromBinary(bytes, options);
+  }
+
+  static fromJson(
+    jsonValue: JsonValue,
+    options?: Partial<JsonReadOptions>,
+  ): ListArtifactsResponse {
+    return new ListArtifactsResponse().fromJson(jsonValue, options);
+  }
+
+  static fromJsonString(
+    jsonString: string,
+    options?: Partial<JsonReadOptions>,
+  ): ListArtifactsResponse {
+    return new ListArtifactsResponse().fromJsonString(jsonString, options);
+  }
+
+  static equals(
+    a: ListArtifactsResponse | PlainMessage<ListArtifactsResponse> | undefined,
+    b: ListArtifactsResponse | PlainMessage<ListArtifactsResponse> | undefined,
+  ): boolean {
+    return proto3.util.equals(ListArtifactsResponse, a, b);
   }
 }
