@@ -3833,6 +3833,16 @@ var UploadArtifactRequest = class _UploadArtifactRequest extends Message {
    * @generated from field: repeated string files = 4;
    */
   files = [];
+  /**
+   * @generated from field: bool overwrite = 5;
+   */
+  overwrite = false;
+  /**
+   * Unset means gzip's default level; 0 means no compression.
+   *
+   * @generated from field: optional int32 compression_level = 6;
+   */
+  compressionLevel;
   constructor(data) {
     super();
     proto3.util.initPartial(data, this);
@@ -3859,6 +3869,20 @@ var UploadArtifactRequest = class _UploadArtifactRequest extends Message {
       kind: "scalar",
       T: 9,
       repeated: true
+    },
+    {
+      no: 5,
+      name: "overwrite",
+      kind: "scalar",
+      T: 8
+      /* ScalarType.BOOL */
+    },
+    {
+      no: 6,
+      name: "compression_level",
+      kind: "scalar",
+      T: 5,
+      opt: true
     }
   ]);
   static fromBinary(bytes, options) {
@@ -3875,13 +3899,44 @@ var UploadArtifactRequest = class _UploadArtifactRequest extends Message {
   }
 };
 var UploadArtifactResponse = class _UploadArtifactResponse extends Message {
+  /**
+   * @generated from field: string artifact_id = 1;
+   */
+  artifactId = "";
+  /**
+   * @generated from field: string artifact_digest = 2;
+   */
+  artifactDigest = "";
+  /**
+   * @generated from field: string artifact_url = 3;
+   */
+  artifactUrl = "";
   constructor(data) {
     super();
     proto3.util.initPartial(data, this);
   }
   static runtime = proto3;
   static typeName = "nrwl.grpc.UploadArtifactResponse";
-  static fields = proto3.util.newFieldList(() => []);
+  static fields = proto3.util.newFieldList(() => [
+    {
+      no: 1,
+      name: "artifact_id",
+      kind: "scalar",
+      T: 9
+    },
+    {
+      no: 2,
+      name: "artifact_digest",
+      kind: "scalar",
+      T: 9
+    },
+    {
+      no: 3,
+      name: "artifact_url",
+      kind: "scalar",
+      T: 9
+    }
+  ]);
   static fromBinary(bytes, options) {
     return new _UploadArtifactResponse().fromBinary(bytes, options);
   }
