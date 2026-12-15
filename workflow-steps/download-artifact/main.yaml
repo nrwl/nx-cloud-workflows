@@ -1,0 +1,12 @@
+name: 'Download Artifact'
+description: 'Download an artifact uploaded earlier in the same run'
+inputs:
+  - name: name
+    description: 'The artifact name'
+    default: 'artifact'
+  - name: path
+    description: 'The directory to extract the artifact into. Defaults to the workspace'
+
+definition:
+  using: 'node'
+  main: workflow-steps/download-artifact/output/main.js
