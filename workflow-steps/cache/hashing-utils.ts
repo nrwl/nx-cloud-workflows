@@ -19,8 +19,36 @@ function hashFileContents(pattern: string) {
   return megaHash;
 }
 
+// Splits the key on `|`, but keeps a quoted literal whole when it contains `|`:
+// a part that opens a quote (and has no other quote) is joined with the
+// following parts up to the next quote, if that quote ends its part. Otherwise
+// the parts stay as they are, so keys without `|` inside quotes split as before.
+function splitKey(key: string): string[] {
+  const pieces = key.split('|');
+  const parts: string[] = [];
+  for (let i = 0; i < pieces.length; i++) {
+    const part = pieces[i].trim();
+    if (part.startsWith('"') && !part.includes('"', 1)) {
+      const end = pieces.findIndex((piece, j) => j > i && piece.includes('"'));
+      const closing = end === -1 ? '' : pieces[end].trim();
+      if (closing && closing.indexOf('"') === closing.length - 1) {
+        parts.push(
+          pieces
+            .slice(i, end + 1)
+            .join('|')
+            .trim(),
+        );
+        i = end;
+        continue;
+      }
+    }
+    parts.push(part);
+  }
+  return parts;
+}
+
 export function hashKey(key: string): string {
-  const keyParts = key.split('|').map((s) => s.trim());
+  const keyParts = splitKey(key);
 
   const hardcodedKeys: string[] = [];
   const globsToHash: string[] = [];
