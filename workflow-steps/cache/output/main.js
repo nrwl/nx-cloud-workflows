@@ -6891,8 +6891,28 @@ function hashFileContents(pattern) {
   });
   return megaHash;
 }
+function splitKey(key2) {
+  const pieces = key2.split("|");
+  const parts = [];
+  for (let i = 0; i < pieces.length; i++) {
+    const part = pieces[i].trim();
+    if (part.startsWith('"') && !part.includes('"', 1)) {
+      const end = pieces.findIndex((piece, j2) => j2 > i && piece.includes('"'));
+      const closing = end === -1 ? "" : pieces[end].trim();
+      if (closing && closing.indexOf('"') === closing.length - 1) {
+        parts.push(
+          pieces.slice(i, end + 1).join("|").trim()
+        );
+        i = end;
+        continue;
+      }
+    }
+    parts.push(part);
+  }
+  return parts;
+}
 function hashKey(key2) {
-  const keyParts = key2.split("|").map((s) => s.trim());
+  const keyParts = splitKey(key2);
   const hardcodedKeys = [];
   const globsToHash = [];
   keyParts.forEach((key3) => {
