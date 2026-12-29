@@ -133,6 +133,10 @@ function createRepositoryUrlScrubber(repoUrl) {
   const scrubbedRepoUrl = scrubRepositoryUrl(repoUrl);
   return (value) => scrubbedRepoUrl === repoUrl ? value : value.split(repoUrl).join(scrubbedRepoUrl);
 }
+var fullSha256 = /^[a-f0-9]{64}$/i;
+function isCommitId(value) {
+  return /^[a-f0-9]{6,40}$/i.test(value) || fullSha256.test(value);
+}
 function validateEnvironment() {
   const repoUrl = process.env.GIT_REPOSITORY_URL;
   const commitSha = process.env.NX_COMMIT_SHA;
@@ -169,8 +173,8 @@ function validateEnvironment() {
       false
     );
   }
-  if (!commitSha.match(
-    /^[a-fA-F0-9]{6,40}$|^origin\/[\w\-\.\/]+$|^refs\/[\w\-\.\/]+$|^[\w\-\.\/]+\/\d+\/[\w\-]+$/i
+  if (!isCommitId(commitSha) && !commitSha.match(
+    /^origin\/[\w\-\.\/]+$|^refs\/[\w\-\.\/]+$|^[\w\-\.\/]+\/\d+\/[\w\-]+$/i
   )) {
     throw new GitCheckoutError(
       `Invalid NX_COMMIT_SHA format: ${commitSha}`,
@@ -466,7 +470,8 @@ async function main() {
       });
     }
     console.log("Initializing git repository...");
-    await executeGit("init", ["."], {
+    const initArgs = fullSha256.test(config.commitSha) ? ["--object-format=sha256", "."] : ["."];
+    await executeGit("init", initArgs, {
       timeout: config.timeout,
       dryRun: config.dryRun
     });
@@ -525,10 +530,9 @@ async function main() {
       const { stdout: currentSha } = await executeGit("rev-parse", ["HEAD"], {
         timeout: config.timeout
       });
-      const expectedSha = config.commitSha.startsWith("origin/") || config.commitSha.startsWith("pull/") ? currentSha.trim() : config.commitSha;
-      if (!config.commitSha.startsWith("origin/") && !config.commitSha.startsWith("pull/") && !currentSha.trim().startsWith(expectedSha.substring(0, 7))) {
+      if (isCommitId(config.commitSha) && !currentSha.trim().startsWith(config.commitSha.toLowerCase())) {
         throw new GitCheckoutError(
-          `Checkout verification failed. Expected ${expectedSha}, but HEAD is at ${currentSha.trim()}`,
+          `Checkout verification failed. Expected ${config.commitSha}, but HEAD is at ${currentSha.trim()}`,
           false
         );
       }
