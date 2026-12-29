@@ -7,7 +7,7 @@ const {
   writeFileSync,
 } = require('fs');
 const { tmpdir } = require('os');
-const { delimiter, join } = require('path');
+const { delimiter, join, resolve } = require('path');
 
 const bunInstall = 'bun install --frozen-lockfile';
 
@@ -15,7 +15,10 @@ async function main() {
   const workingDirectory = process.env.NX_WORKING_DIRECTORY;
   if (workingDirectory) {
     console.log(`Changing to working directory: ${workingDirectory}`);
-    process.chdir(workingDirectory);
+    // A step with an explicit working directory may already be running there.
+    process.chdir(
+      resolve(process.env.NX_CLOUD_REPOSITORY_DIR || '.', workingDirectory),
+    );
   }
 
   const command = getInstallCommand();

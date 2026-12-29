@@ -22,7 +22,7 @@ const browsers = 'install-browsers';
 function fixture(
   t,
   locks,
-  { subdir = '.', packageManager, bun = '1.3.14' } = {},
+  { subdir = '.', packageManager, bun = '1.3.14', startInProject = false } = {},
 ) {
   const root = mkdtempSync(join(tmpdir(), 'installer-test-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -69,7 +69,7 @@ function fixture(
     const script = join(root, 'step.js');
     copyFileSync(resolve(__dirname, '../..', definition.main), script);
     const result = spawnSync(process.execPath, [script], {
-      cwd: root,
+      cwd: startInProject ? project : root,
       encoding: 'utf8',
       env: {
         PATH: bin,
@@ -79,6 +79,7 @@ function fixture(
         NX_CLOUD_ENV: envFile,
         NX_CLOUD_INPUT_max_retries: '1',
         NX_WORKING_DIRECTORY: subdir,
+        ...(startInProject ? { NX_CLOUD_REPOSITORY_DIR: root } : {}),
         ...extraEnv,
       },
     });
@@ -107,6 +108,12 @@ for (const step of [required, optional]) {
         const result = run(step);
         assert.equal(result.status, 0, result.stderr);
         assert.deepEqual(result.calls, ['bun install --frozen-lockfile']);
+        const next = run(browsers);
+        assert.equal(next.status, 0, next.stderr);
+        assert.deepEqual(next.calls.slice(1), [
+          'bun x --no-install playwright install',
+          'bun x --no-install cypress install',
+        ]);
       },
     );
 
@@ -133,6 +140,25 @@ for (const step of [required, optional]) {
       },
     );
   }
+
+  test(
+    step + ' respects a working directory already set by the executor',
+    (t) => {
+      const run = fixture(t, ['bun.lock'], {
+        subdir: 'nested',
+        startInProject: true,
+      });
+      const result = run(step);
+      assert.equal(result.status, 0, result.stderr);
+      const next = run(browsers);
+      assert.equal(next.status, 0, next.stderr);
+      assert.deepEqual(next.calls, [
+        'bun install --frozen-lockfile',
+        'bun x --no-install playwright install',
+        'bun x --no-install cypress install',
+      ]);
+    },
+  );
 
   test(
     step + ' honors an exact Bun version when a different version is installed',

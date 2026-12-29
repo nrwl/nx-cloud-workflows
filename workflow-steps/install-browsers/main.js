@@ -1,6 +1,7 @@
 //@ts-check
 const { execSync, spawn } = require('child_process');
 const { existsSync, readFileSync } = require('fs');
+const { resolve } = require('path');
 
 const IDLE_TIMEOUT_MS = 3 * 60 * 1000;
 const ABSOLUTE_TIMEOUT_MS = 5 * 60 * 1000;
@@ -13,9 +14,17 @@ main().catch((error) => {
 });
 
 async function main() {
+  const workingDirectory = process.env.NX_WORKING_DIRECTORY;
+  if (workingDirectory) {
+    // A step with an explicit working directory may already be running there.
+    process.chdir(
+      resolve(process.env.NX_CLOUD_REPOSITORY_DIR || '.', workingDirectory),
+    );
+  }
+
   if (!existsSync('package.json')) {
     console.log(
-      'Unable to determine which e2e test runner being used. Missing root level package.json file',
+      'Unable to determine which e2e test runner being used. Missing package.json file',
     );
     return;
   }
