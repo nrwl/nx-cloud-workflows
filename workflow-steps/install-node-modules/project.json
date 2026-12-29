@@ -1,0 +1,13 @@
+{
+  "name": "install-node-modules-step",
+  "targets": {
+    "test": {
+      "command": "node --test workflow-steps/install-node-modules/main.test.js",
+      "inputs": [
+        "{projectRoot}/**/*",
+        "{workspaceRoot}/workflow-steps/install-node-modules-if-present/**/*",
+        "{workspaceRoot}/workflow-steps/install-browsers/**/*"
+      ]
+    }
+  }
+}

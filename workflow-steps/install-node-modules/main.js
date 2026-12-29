@@ -1,11 +1,24 @@
-const { execSync } = require('child_process');
-const { existsSync, readFileSync, writeFileSync } = require('fs');
+const { execFileSync, execSync } = require('child_process');
+const {
+  appendFileSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} = require('fs');
+const { tmpdir } = require('os');
+const { delimiter, join, resolve } = require('path');
+
+const bunInstall = 'bun install --frozen-lockfile';
 
 async function main() {
   const workingDirectory = process.env.NX_WORKING_DIRECTORY;
   if (workingDirectory) {
     console.log(`Changing to working directory: ${workingDirectory}`);
-    process.chdir(workingDirectory);
+    // A step with an explicit working directory may already be running there.
+    process.chdir(
+      resolve(process.env.NX_CLOUD_REPOSITORY_DIR || '.', workingDirectory),
+    );
   }
 
   const command = getInstallCommand();
@@ -29,10 +42,12 @@ async function main() {
  * @param {number} maxRetries
  */
 async function runCommandWithRetries(command, maxRetries) {
+  const bunVersion = command === bunInstall ? getBunVersion() : undefined;
   let retryCount = 0;
 
   while (retryCount < maxRetries) {
     try {
+      if (command === bunInstall) ensureBun(bunVersion);
       execSync(command, { stdio: 'inherit' });
       patchJest();
       console.log('Installed dependencies successfully!');
@@ -95,6 +110,50 @@ function getInstallCommand() {
     }
   } else if (existsSync('pnpm-lock.yaml') || existsSync('pnpm-lock.yml')) {
     return 'pnpm install --frozen-lockfile';
+  } else if (existsSync('bun.lock') || existsSync('bun.lockb')) {
+    return bunInstall;
+  }
+}
+
+// Each install step is downloaded as a standalone script.
+function getBunVersion() {
+  if (!existsSync('package.json')) return;
+  const { packageManager } = JSON.parse(readFileSync('package.json', 'utf8'));
+  if (typeof packageManager !== 'string' || !packageManager.startsWith('bun@'))
+    return;
+
+  const match = /^bun@(\d+\.\d+\.\d+(?:-[\w.-]+)?)(?:\+[\w.-]+)?$/.exec(
+    packageManager,
+  );
+  if (!match)
+    throw new Error('Expected an exact Bun version in packageManager.');
+  return match[1];
+}
+
+function ensureBun(version) {
+  try {
+    const installed = execFileSync('bun', ['--version'], {
+      encoding: 'utf8',
+    }).trim();
+    if (!version || installed === version) return;
+  } catch {
+    // Standard Node images may not include Bun.
+  }
+
+  // Install outside the checkout and expose both bun and bunx to later steps.
+  const prefix = mkdtempSync(join(tmpdir(), 'nx-cloud-bun-'));
+  const spec = version ? 'bun@' + version : 'bun';
+  // npm 12 requires explicit permission for Bun's binary setup script.
+  execFileSync(
+    'npm',
+    ['install', '--global', '--prefix', prefix, '--allow-scripts=bun', spec],
+    {
+      stdio: 'inherit',
+    },
+  );
+  process.env.PATH = join(prefix, 'bin') + delimiter + process.env.PATH;
+  if (process.env.NX_CLOUD_ENV) {
+    appendFileSync(process.env.NX_CLOUD_ENV, 'PATH=' + process.env.PATH + '\n');
   }
 }
 
