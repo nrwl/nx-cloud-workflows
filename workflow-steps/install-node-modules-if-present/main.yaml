@@ -1,5 +1,5 @@
 name: Install Node Modules (if lock file present)
-description: Installs node_modules only when a lock file is detected (package-lock.json, yarn.lock, or pnpm-lock.yaml). Otherwise skips.
+description: Installs node_modules only when a lock file is detected (package-lock.json, yarn.lock, pnpm-lock.yaml, pnpm-lock.yml, bun.lock, or bun.lockb). Otherwise skips.
 
 inputs:
   - name: npm_legacy_install

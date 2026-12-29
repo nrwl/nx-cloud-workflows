@@ -257,6 +257,8 @@ function getPackageManagerCommand() {
     return 'yarn';
   } else if (existsSync('pnpm-lock.yaml') || existsSync('pnpm-lock.yml')) {
     return 'pnpm exec';
+  } else if (existsSync('bun.lock') || existsSync('bun.lockb')) {
+    return 'bun x --no-install';
   }
 }
 

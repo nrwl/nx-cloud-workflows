@@ -1,9 +1,15 @@
 ```yaml
-- name: Install Node Nodules
+- name: Install Node Modules
   uses: 'nrwl/nx-cloud-workflows/v4/workflow-steps/install-node-modules/main.yaml'
   inputs:
     npm_legacy_install: 'true'
 ```
+
+### Bun
+
+With `bun.lock` or `bun.lockb`, this step and `install-node-modules-if-present` run `bun install --frozen-lockfile`. Existing npm, Yarn and pnpm lockfiles take precedence.
+
+The step reuses Bun on `PATH` when it matches the exact `packageManager` version in `package.json` (for example, `bun@1.3.14`), or any installed Bun when no version is specified. Otherwise it installs Bun via npm in a temporary directory and makes `bun` and `bunx` available to subsequent steps.
 
 ### Options
 
