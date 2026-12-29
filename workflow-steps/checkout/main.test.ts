@@ -170,6 +170,22 @@ describe('Git Checkout Utility', () => {
       expect(() => validateEnvironment()).not.toThrow();
     });
 
+    test.each([41, 63, 65])('rejects a %i-digit commit ID', (length) => {
+      process.env.GIT_REPOSITORY_URL = 'https://github.com/user/repo.git';
+      process.env.NX_COMMIT_SHA = 'a'.repeat(length);
+      process.env.NX_BRANCH = 'main';
+
+      expect(validateEnvironment).toThrow('Invalid NX_COMMIT_SHA format');
+    });
+
+    test('rejects a 64-character ID containing a non-hex digit', () => {
+      process.env.GIT_REPOSITORY_URL = 'https://github.com/user/repo.git';
+      process.env.NX_COMMIT_SHA = 'a'.repeat(63) + 'g';
+      process.env.NX_BRANCH = 'main';
+
+      expect(validateEnvironment).toThrow('Invalid NX_COMMIT_SHA format');
+    });
+
     test('validates commit SHA format - origin branch', () => {
       process.env.GIT_REPOSITORY_URL = 'https://github.com/user/repo.git';
       process.env.NX_COMMIT_SHA = 'origin/feature-branch';
